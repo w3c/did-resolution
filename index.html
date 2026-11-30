@@ -1084,18 +1084,7 @@ Section <a data-cite="did-core#did-syntax"></a>. The relationship is a
 statement that each
 <code><a>equivalentId</a></code> value is logically
 equivalent to the <code>id</code> property value and thus refers
-to the same <a>DID subject</a>. Each
-<code><a>equivalentId</a></code> DID value MUST be
-produced by, and a form of, the same
-<a>DID method</a> as the <code>id</code> property
-value. (e.g., <code>did:example:abc</code> ==
-<code>did:example:ABC</code>)
-					</p>
-					<p>
-A conforming <a>DID method</a> specification MUST
-guarantee that each
-<code><a>equivalentId</a></code> value is logically
-equivalent to the <code>id</code> property value.
+to the same <a>DID subject</a>.
 					</p>
 					<p>
 A requesting party is expected to retain the values from the
@@ -1109,7 +1098,7 @@ same underlying account).
 					<p class="note" title="Stronger equivalence">
 <code><a>equivalentId</a></code> is a much stronger form of equivalence than
 <code><a data-cite="did-core#also-known-as">alsoKnownAs</a></code> because the
-equivalence MUST be guaranteed by the governing <a>DID method</a>. The use of
+equivalence is guaranteed by the governing <a>DID method</a>. The use of
 <code><a>equivalentId</a></code> means that the same <a>DID document</a>
 describes both the <code><a>equivalentId</a></code> <a>DID</a> and the
 <code>id</code> property <a>DID</a>.
@@ -1143,15 +1132,7 @@ The relationship is a statement that the <code><a>canonicalId</a></code>
 value is logically equivalent to the <code>id</code> property value and that
 the <code><a>canonicalId</a></code> value is defined by the <a>DID method</a>
 to be the canonical ID for the <a>DID subject</a> in the scope of the
-containing <a>DID document</a>. A <code><a>canonicalId</a></code> value MUST be
-produced by, and a form of, the same <a>DID method</a> as the <code>id</code>
-property value. (e.g., <code>did:example:abc</code> ==
-<code>did:example:ABC</code>).
-					</p>
-					<p>
-A conforming <a>DID method</a> specification MUST guarantee that the
-<code><a>canonicalId</a></code> value is logically equivalent to the
-<code>id</code> property value.
+containing <a>DID document</a>.
 					</p>
 					<p>
 A requesting party is expected to use the
