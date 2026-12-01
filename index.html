@@ -1607,10 +1607,13 @@ href="#return-did-document-dereferencing-algorithm">Return DID Document</a>.
           <h1>Invoke the Handler</h1>
           <ol>
             <li>
-<strong>Execute</strong> the determined handler strategy using a handler
-that implements that strategy. If the <a>DID-enabled application</a> does not
-have a handler that implements the determined strategy, stop processing
-and raise an error [=DEREFERENCING_ERROR_HANDLER_NOT_FOUND=].
+<strong>Execute</strong> a handler that the <a>DID-enabled application</a>
+has configured for the determined handler strategy. An application MAY
+have multiple handlers for a given strategy and choose between them based
+on the context in which the DID URL is being dereferenced. If the 
+<a>DID-enabled application</a> does not have a handler configured 
+for the determined strategy, stop processing and raise an error 
+[=DEREFERENCING_ERROR_HANDLER_NOT_FOUND=].
             <p>
 The handler is provided with the <var>input DID URL</var> (including its path,
 query, and fragment components), the <a>DID resolution result</a>, and, where
