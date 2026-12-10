@@ -1634,21 +1634,105 @@ support, and MAY report a warning identifying them.
           <p>
 The final step is to use the result of invoking the handler to
 complete the DID URL dereferencing process in the context in
-which dereferencing was initiated. This might involve:
+which dereferencing was initiated. Execute the following steps in order:
           </p>
           <ol>
-            <li>displaying a returned resource,</li>
-            <li>applying a fragment identifier to a returned resource and
-            scrolling it into view within a display,</li>
-            <li>making the result available to the calling process, or</li>
-            <li>producing an error [=DEREFERENCING_ERROR_FAILED=] if dereferencing cannot be completed.</li>
-          </ol>
-          <p>
+            <li>
+<strong>Apply Remaining Parameters</strong>
 A <a>DID-enabled application</a> MAY apply to the handler result any
 strategy-independent parameters (see [[[#invoke-the-handler]]]) that it
 supports and that the handler did not already apply, such as parameters that
 transform the returned resource.
-          </p>
+            </li>
+            <li>
+<strong>Dereference the Fragment</strong>
+If the <var>input <a>DID URL</a></var> contains a fragment and the handler
+result is a resource, dereference the fragment as described in
+<a href="#dereference-the-fragment"></a>.
+            </li>
+            <li>
+<strong>Use the Result</strong>
+Use the result in the context in which dereferencing was initiated. This might
+involve:
+              <ol>
+                <li>displaying a returned resource,</li>
+                <li>making the result available to the calling process, or</li>
+                <li>producing an error [=DEREFERENCING_ERROR_FAILED=] if dereferencing cannot be completed.</li>
+              </ol>
+            </li>
+          </ol>
+
+          <section id="dereference-the-fragment">
+            <h1>Dereference the Fragment</h1>
+            <p>
+A fragment in the <var>input <a>DID URL</a></var> identifies a secondary
+resource within the handler result (the primary resource), consistent with the
+definition of the fragment identifier in [[RFC3986]]. Dereferencing the
+fragment depends on the media type [[RFC2046]] of the primary resource. This
+specification does not override the rules of that media type. The secondary
+resource replaces the handler result for the rest of
+<a href="#use-the-handler-result"></a>.
+            </p>
+            <p>
+When the handler result is a <a>DID document</a> (see <a
+href="#return-did-document-dereferencing-algorithm"></a>), the fragment is
+dereferenced according to the rules of the `application/did` media type
+[[DID-1.1]], which refer to the
+<a data-cite="CID#fragment-resolution">Fragment Resolution</a> algorithm of
+[[CID]]. The result is the object in the <a>DID document</a> whose `id` matches
+the fragment, as determined by that algorithm, such as a
+<a>verification method</a> or a <a>service</a>. If that algorithm finds no
+matching object, raise an error [=DEREFERENCING_ERROR_FRAGMENT_NOT_FOUND=].
+            </p>
+            <p>
+Given the following <a>DID document</a>:
+            </p>
+            <pre class="example nohighlight">
+{
+  "@context": "https://www.w3.org/ns/did/v1.1",
+  "id": "did:example:123",
+  "verificationMethod": [{
+    "id": "did:example:123#key-1",
+    "type": "Multikey",
+    "controller": "did:example:123",
+    "publicKeyMultibase": "z6MkmM42vxfqZQsv4ehtTjFFxQ4sQKS2w6WR7emozFAn5cxu"
+  }],
+  "service": [{
+    "id": "did:example:123#messages",
+    "type": "DIDCommMessaging",
+    "serviceEndpoint": "https://example.com/messages/8377464"
+  }]
+}
+            </pre>
+            <p>
+The DID URL `did:example:123#key-1` identifies a <a>verification method</a>.
+The result of dereferencing it is that <a>verification method</a>:
+            </p>
+            <pre class="example nohighlight">
+{
+  "id": "did:example:123#key-1",
+  "type": "Multikey",
+  "controller": "did:example:123",
+  "publicKeyMultibase": "z6MkmM42vxfqZQsv4ehtTjFFxQ4sQKS2w6WR7emozFAn5cxu"
+}
+            </pre>
+            <p>
+The DID URL `did:example:123#messages` identifies a <a>service</a>. The result
+of dereferencing it is that <a>service</a>:
+            </p>
+            <pre class="example nohighlight">
+{
+  "id": "did:example:123#messages",
+  "type": "DIDCommMessaging",
+  "serviceEndpoint": "https://example.com/messages/8377464"
+}
+            </pre>
+            <p>
+When the handler result is a resource of another media type, such as an HTML
+page retrieved through a <a>service</a>, the fragment is dereferenced according
+to the rules of that media type.
+            </p>
+          </section>
         </section>
       </section>
       <section id="service-selection-algorithm">
@@ -1767,8 +1851,8 @@ the `serviceEndpoint` URL unchanged. The result is the
 The query parameters and fragment of the <a>DID URL</a> are not copied to the
 [=resource URL=]. A query parameter changes the [=resource URL=] only when it is
 applied in the <strong>Apply Strategy-Independent Parameters</strong> step. The
-handler applies the fragment, if any, to the retrieved resource, as described in
-<a href="#use-the-handler-result"></a>.
+fragment, if any, is applied to the retrieved resource, as described in
+<a href="#dereference-the-fragment"></a>.
             </p>
           </li>
           <li>
@@ -1861,6 +1945,11 @@ the <a>DID-enabled application</a> MUST make those errors available, along with
 the <a>DID document</a>, to the context in which dereferencing was initiated.
 How it does so is outside the scope of this specification.
         </p>
+        <p>
+If the <var>input <a>DID URL</a></var> contains a fragment, the fragment is
+applied to the returned <a>DID document</a> as described in <a
+href="#dereference-the-fragment"></a>.
+        </p>
       </section>
       <section>
         <h1>Dereferencing Errors</h1>
@@ -1878,6 +1967,13 @@ ends dereferencing.
 A generic or unclassified internal error occurred, causing the overall
 dereferencing process to fail. (<a
 href="#use-the-handler-result">Use the Handler Result</a>)
+            </dd>
+
+            <dt><dfn>DEREFERENCING_ERROR_FRAGMENT_NOT_FOUND</dfn></dt>
+            <dd>
+The fragment of the <a>DID URL</a> does not identify any object in the
+<a>DID document</a>. (<a href="#dereference-the-fragment">Dereference the
+Fragment</a>)
             </dd>
 
             <dt><dfn>DEREFERENCING_ERROR_HANDLER_NOT_FOUND</dfn></dt>
