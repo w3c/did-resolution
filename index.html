@@ -1527,16 +1527,16 @@ Service Handler</a> strategy.
               <p>
 If the <a>DID URL</a> contains a non-empty path part, then use the <a
 href="#pathHandler-path-matching-algorithm">PathHandler Path Matching
-Algorithm</a> to select a path handler object. If no path handler objects are
-selected, continue to the <a>Document Properties step</a>. If there are multiple
+Algorithm</a> to select a [=PathHandler object=]. If no [=PathHandler objects=]
+are selected, continue to the <a>Document Properties step</a>. If there are multiple
 handler objects selected, raise an error
 [=DEREFERENCING_ERROR_MULTIPLE_MATCHING_PATH_HANDLERS=] and continue to the
 <a>Default DID Document Step</a>. If a secondary type of the selected object
 (a type other than `PathHandler`) defines a handling strategy, set the strategy
-to that strategy. Otherwise, if the <a>DID document</a> property that contains
-the selected object defines a handling strategy for it, set the strategy to that
-strategy. For an object in the `service` property, that is the
-<a href="#default-service-handler">Default Service Handler</a> strategy.
+to that strategy. Otherwise, if the <a>DID document</a> or DID document metadata
+property that contains the selected object defines a handling strategy for it,
+set the strategy to that strategy. For an object in the `service` property, that
+is the <a href="#default-service-handler">Default Service Handler</a> strategy.
 Otherwise, raise an error
 [=DEREFERENCING_ERROR_PATH_HANDLER_HANDLER_NOT_DEFINED=] and continue to the
 <a>Default DID Document Step</a>.
@@ -1597,9 +1597,13 @@ applicable properties, raise an error
               </p>
             </li>
             <li><dfn id="default-did-document-step">Default DID Document Step</dfn>
-If no other handler strategy has been determined, set the 
-strategy to <a
+              <p>
+If the <a>DID URL</a> contains a non-empty path part, and no earlier step set a
+handling strategy or raised an error, raise an error
+[=DEREFERENCING_ERROR_PATH_NOT_HANDLED=]. A <a>DID URL</a> with an empty path
+does not raise this error. Then set the strategy to <a
 href="#return-did-document-dereferencing-algorithm">Return DID Document</a>.
+              </p>
             </li>
           </ol>
         </section>
@@ -1687,11 +1691,73 @@ Return the selected service, or the error raised, to the
           </li>
         </ol>
       </section>
+      <section id="pathhandler-type">
+        <h1>PathHandler Type</h1>
+        <p>
+A <a>DID controller</a> can make resources available at paths of their DID by
+adding objects with the type `PathHandler` to their DID document. A
+<dfn data-lt="PathHandler object|PathHandler objects">PathHandler object</dfn> is an object in a
+<a>DID document</a>, or in DID document metadata, whose `type` property is, or
+contains, the value `PathHandler`. The `PathHandler` type makes the object
+selectable by the path part of a <a>DID URL</a>, as defined by the
+<a href="#pathHandler-path-matching-algorithm">PathHandler Path Matching
+Algorithm</a>.
+        </p>
+        <p>
+A [=PathHandler object=] can appear in the
+<a data-cite="did-core#services">`service`</a> property of a DID document, or in
+any other DID document or DID document metadata property whose specification
+allows it. For example, an extension could define a `linkedResource` property
+whose objects use the `PathHandler` type.
+        </p>
+        <p>
+A [=PathHandler object=] has the following properties, in addition to any
+defined by the DID document or DID document metadata property that contains
+it:
+        </p>
+        <dl>
+          <dt>`type`</dt>
+          <dd>
+The `type` value MUST be, or MUST contain, the string `PathHandler`. Any other
+values of `type` can define a handling strategy for the object, as described in
+the <a>PathHandlers Step</a>.
+          </dd>
+          <dt><dfn data-lt="path property"><code>path</code></dfn></dt>
+          <dd>
+The `path` property MUST be present. Its value MUST be a string that conforms to
+the `path-absolute` rule of
+<a data-cite="RFC3986#section-3.3">RFC3986 Section 3.3</a>. Such a string
+begins with "/" but not with "//", and contains only characters allowed in a
+URI path. For example, `/`, `/files` and `/files/` conform to the rule, while
+`//files` and `files` do not. The value
+identifies the paths of DID URLs that the object handles. How a `path` value is
+matched against the path part of a DID URL is defined in the
+<a href="#pathHandler-path-matching-algorithm">PathHandler Path Matching
+Algorithm</a>. For a [=PathHandler object=] that is handled by the
+<a href="#default-service-handler">Default Service Handler</a>, the `path`
+value also determines the part of the DID URL path that is appended to the
+`serviceEndpoint`, as described in that algorithm.
+          </dd>
+        </dl>
+        <p>
+How a selected [=PathHandler object=] is handled is determined in the
+<a>PathHandlers Step</a>. A [=PathHandler object=] in the `service` property
+that has no other `type` value defining a handling strategy is handled by the
+<a href="#default-service-handler">Default Service Handler</a>.
+        </p>
+        <pre class="example" title="A PathHandler service">
+"service": [{
+  "id": "#files",
+  "type": "PathHandler",
+  "path": "/files",
+  "serviceEndpoint": "https://example.com/did-files/"
+}]</pre>
+      </section>
       <section id="default-service-handler">
         <h1>Default Service Handler</h1>
         <p>
 If a selected service lacks a type with a specific handler, or if the service's
-only `type` value is `PathHandler`, use this default handler strategy. When
+only `type` value is <a href="#pathhandler-type">`PathHandler`</a>, use this default handler strategy. When
 invoked, execute the following algorithm.
         </p>
 
@@ -1704,58 +1770,112 @@ invoked, execute the following algorithm.
         "id":"#FileServer",
         "type":"PathHandler",
         "path":"/",
-        "serviceEndpoint": [
-          "https://example.com/didimages/",
-          "https://example.com/otherImages/",
-          "https://example.com/lastImages/"]
+        "serviceEndpoint": "https://example.com/didimages/"
       ...
       }]</code></pre>
 
         <ol>
           <li>
-<strong>Select Service Endpoint</strong> If `serviceEndpoint` is a single value,
-use it. If `serviceEndpoint` is instead an array, randomly pick one of the
-service's <code>serviceEndpoint</code> values as a starting point. Since each
-value in the array is expected to resolve to the same set of resources (and any
-given DID URL triggering that service will retrieve the same resource from any
-of the endpoints), successfully dereferencing any one of them is sufficient.
-Implementations MUST keep track of each endpoint as it is attempted, so that
-each is exercised until either a successful result is returned or the complete
-set of endpoints has been attempted. In other words raise a failure error
-[=DEREFERENCING_ERROR_NO_SERVICE_ENDPOINTS_SUCCEED=] only after all of the
-endpoints fail.
-<pre><code>serviceEndpoint = "https://example.com/didimages/"</code></pre>
+<strong>Check Service Path</strong> If the service was selected by the
+`service` DID parameter rather than by the
+<a href="#pathHandler-path-matching-algorithm">PathHandler Path Matching
+Algorithm</a>, and the <a>DID URL</a> has a non-empty path, check whether the
+DID URL path [=path match|matches=] the service's
+<a data-lt="path property"><code>path</code></a> value, as defined in that
+algorithm. If the service has no `path` property, treat its value as "/". If
+the DID URL path does not match, stop processing and raise an error
+[=DEREFERENCING_ERROR_SERVICE_PATH_MISMATCH=]. In the above example, the
+service was selected by the `service` DID parameter, and its `path` value "/"
+matches the DID URL path `/image.png`.
           </li>
           <li>
-<strong>Determine Resource Path</strong> Construct the resource path by
-extracting the non-matching part of the `DID URL` and appending it to the path
-of the `serviceEndpoint`. First extract the `pathExtension`: the part of the
-DID URL path that remains after removing the leading match with the service's
-`path` value, as determined by the
-<a href="#pathHandler-path-matching-algorithm">PathHandler Path Matching Algorithm</a>.
-If the service was selected by the `service` DID parameter
-rather than by that algorithm, apply the same matching rule to the selected
-service's `path` value. If the service has no `path` property, treat its value
-as "/". If the DID URL has an empty path, the `pathExtension` is empty. If the
-DID URL has a non-empty path that does not begin with the service's `path`
-value, stop processing and raise an error
-[=DEREFERENCING_ERROR_SERVICE_PATH_MISMATCH=]. The `pathExtension` in the above example is
-"image.png", after stripping the service's `path` value of "/" from the path
-part of the DID URL `/image.png`.
-
-<pre><code>pathExtension = "image.png";</code></pre>
-
-Append the `pathExtension` to the path part of the `serviceEndpoint` to
-define the `resourcePath`.
-<pre><code>resourcePath = /didimages/image.png</code></pre>
+<strong>Select Service Endpoint</strong> If `serviceEndpoint` is a single value,
+use it. If it is an array, select one of its values as described below.
+<pre><code>serviceEndpoint = "https://example.com/didimages/"</code></pre>
+            <p>
+The `serviceEndpoint` can be an array. If it is, each value in the array is
+expected to resolve to the same set of resources, so that any given
+DID URL triggering the service retrieves the same resource from any of the
+endpoints. Successfully dereferencing any one of them is therefore sufficient.
+Randomly pick one of the values as a starting point and continue with the
+remaining steps. If any of those steps other than
+<strong>Dereference Resource URL</strong> raises an error, such as
+[=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=], dereferencing ends, and no
+other value is attempted. If the <strong>Dereference Resource URL</strong> step
+fails to retrieve the resource with that value, for example because of a
+connection failure, a timeout, or an unsuccessful response, pick another value
+that has not yet been attempted and repeat the remaining steps with it.
+Implementations MUST keep track of each endpoint as it is attempted, so that
+each is exercised until either a successful result is returned or the complete
+set of endpoints has been attempted. Raise the error
+[=DEREFERENCING_ERROR_NO_SERVICE_ENDPOINTS_SUCCEED=] only after all of the
+endpoints fail.
+            </p>
+          </li>
+          <li>
+<strong>Determine Resource Path</strong> Construct the `resourcePath` from the
+path part of the `serviceEndpoint` and the part of the <a>DID URL</a> path that
+follows the service's `path` value, as follows. If the service has no `path`
+property, treat its value as "/".
+            <ol>
+              <li>
+Determine the `pathExtension`. If the DID URL has an empty path, the
+`pathExtension` is empty. Otherwise, the `pathExtension` is the part of the DID
+URL path that follows the [=match prefix=] of the service's `path` value, with
+its leading "/", if any, removed. In the above example, the [=match prefix=] of
+the `path` value "/" is empty, so the `pathExtension` is the DID URL path
+`/image.png` with its leading "/" removed.
+<pre><code>pathExtension = "image.png"</code></pre>
+              </li>
+              <li>
+If the `pathExtension` is empty, the `resourcePath` is the path part of the
+`serviceEndpoint`, unchanged.
+              </li>
+              <li>
+Otherwise, remove any trailing "/" from the path part of the
+`serviceEndpoint`, then append a single "/" followed by the `pathExtension`.
+The result is the `resourcePath`.
+<pre><code>resourcePath = "/didimages/image.png"</code></pre>
+              </li>
+            </ol>
+            <p>
+The "/" handling in these steps makes the path segment boundaries unambiguous
+in every combination of values: whether or not the service's `path` value, the
+path of the `serviceEndpoint`, or the DID URL path ends with "/", exactly one
+"/" is added between the path of the `serviceEndpoint` and the `pathExtension`,
+so the joining of the two never adds or loses a path segment.
+As a result, a trailing "/" in the DID URL path is kept when anything follows
+the [=match prefix=]; when nothing does, the `serviceEndpoint` determines
+whether the `resourcePath` ends with "/".
+            </p>
           </li>
           <li>
 <strong>Normalize Path</strong> Normalize the `resourcePath` to create
-a `normalizedResourcePath` by removing dot segments, as defined in
-<a data-cite="RFC3986#section-5.2.4">RFC3986 Section 5.2.4</a>. Then test
-whether the leftmost characters of the `normalizedResourcePath` match the path
-part of the `serviceEndpoint`. If they do not match, raise an error
-[=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=].
+a `normalizedResourcePath`, as follows:
+            <ol>
+              <li>
+Decode each percent-encoded octet in the `resourcePath` that corresponds to an
+unreserved character, as described in
+<a data-cite="RFC3986#section-6.2.2.2">RFC3986 Section 6.2.2.2</a>. For example,
+`%2E` and `%2e` become ".". Decode only once, and do not decode any other
+percent-encoded octet, such as `%2F`.
+              </li>
+              <li>
+Remove dot segments, as defined in
+<a data-cite="RFC3986#section-5.2.4">RFC3986 Section 5.2.4</a>.
+              </li>
+            </ol>
+            <p>
+The purpose of these steps is to make the `normalizedResourcePath` the same as
+the path that is actually requested when the [=resource URL=] is dereferenced.
+Removing dot segments alone does not achieve this, since `%2E%2E` is
+not a dot segment under [[RFC3986]], but many URL parsers, including those that
+follow the WHATWG URL Standard [[?URL]], treat it as ".." when the URL is
+dereferenced. Without the decoding, the `resourcePath`
+`/didimages/%2E%2E/secret.json` would pass the
+<strong>Check Resource URL</strong> step, but be dereferenced as
+`/secret.json`.
+            </p>
           </li>
           <li>
 <strong>Construct Resource URL</strong> Replace the path part of the selected
@@ -1776,45 +1896,160 @@ handler applies the fragment, if any, to the retrieved resource, as described in
 strategy-independent parameters that the <a>DID-enabled application</a> supports
 and that are defined, in [[[#did-parameters]]], by a DID parameter extension, or by the
 <a>DID method</a>, to modify the [=resource URL=], apply them in the order defined
-by their specifications. Any resulting [=resource URL=] MUST again satisfy the
-check in the <strong>Normalize Path</strong> step.
+by their specifications.
+            <p>
+If the <a>DID-enabled application</a> applies the `relativeRef` DID parameter,
+it MUST first check the value of the parameter, after percent-decoding it as a
+query parameter value. If the decoded value does not conform to the
+`relative-ref` rule of
+<a data-cite="RFC3986#section-4.2">RFC3986 Section 4.2</a>, or begins with
+"//", stop processing and raise an error
+[=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=]. An absolute URI, or a
+network-path reference such as `//evil.example/files/x`, is therefore never
+applied.
+            </p>
             <p class="note" title="relativeRef as a strategy-independent parameter">
 The `relativeRef` DID parameter defined in [[[#did-parameters]]] fits the
 definition of a strategy-independent parameter. Implementers can choose not to
-support `relativeRef` at all. Implementers that choose to apply it in this step,
-particularly when the DID URL is from an unknown party, need to strictly apply
-the <strong>Normalize Path</strong> check to the resulting [=resource URL=],
-after full percent-decoding, since a `relativeRef` value can contain path
-traversal sequences that would otherwise escape the path of the `serviceEndpoint`.
-See <a href="#path-traversal"></a>.
+support `relativeRef` at all. A `relativeRef` value can contain path traversal
+sequences that would escape the path of the `serviceEndpoint`, which is why the
+<strong>Check Resource URL</strong> step applies to the [=resource URL=] that
+results from applying it. See <a href="#path-traversal"></a>.
             </p>
           </li>
           <li>
-<strong>Dereference Resource URL</strong> Dereference the resulting
-[=resource URL=] according to its scheme. For example, for an `https`
-URL, perform a GET operation on that URL.
+<strong>Check Resource URL</strong> If the [=resource URL=] was changed in the
+<strong>Apply Strategy-Independent Parameters</strong> step, normalize its path
+as described in the <strong>Normalize Path</strong> step. Then check that the
+[=resource URL=] is within the selected `serviceEndpoint`. It is within the
+`serviceEndpoint` if both of the following are true:
+            <ul>
+              <li>
+Its scheme and authority are the same as those of the `serviceEndpoint`,
+compared without regard to case in the scheme and host.
+              </li>
+              <li>
+Its path is within the path part of the `serviceEndpoint`. Let the endpoint
+base be the path part of the `serviceEndpoint`, normalized as described in the
+<strong>Normalize Path</strong> step, with any trailing "/" removed. The path
+is within the path part of the `serviceEndpoint` if it is equal to the endpoint
+base, or begins with the endpoint base followed by "/". Comparing only the
+leading characters is not sufficient: with an endpoint path of `/img`, the
+normalized path `/imgx/a` begins with the characters `/img` but is outside it.
+              </li>
+            </ul>
+            <p>
+If the [=resource URL=] is not within the `serviceEndpoint`, stop processing
+and raise an error [=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=]. A
+[=resource URL=] built only from the <a>DID URL</a> path always has the scheme
+and authority of the `serviceEndpoint`, since the
+<strong>Construct Resource URL</strong> step changes only the path. A
+strategy-independent parameter can change any part of the [=resource URL=], so
+the whole URL is checked.
+            </p>
+          </li>
+          <li>
+<strong>Dereference Resource URL</strong> Dereference the [=resource URL=]
+according to its scheme. For example, for an `https` URL, perform a GET
+operation on that URL. The URL dereferenced MUST be the normalized
+[=resource URL=] that was checked in the <strong>Check Resource URL</strong>
+step.
           </li>
         </ol>
+        <div class="note" title="Choosing path and serviceEndpoint values">
+        <p>
+The [=resource URL=] is determined by the path of the <a>DID URL</a> together
+with the service's `path` and `serviceEndpoint` values. Through its choice of
+`path` and `serviceEndpoint` values, a <a>DID controller</a> can map a path to a directory of
+resources, to a single file, or to a folder, as the following examples show.
+Whether the path of the `serviceEndpoint` ends with "/" matters only when
+nothing in the <a>DID URL</a> path follows the [=match prefix=].
+        </p>
+        <table class="simple">
+          <thead>
+            <tr>
+              <th>`path`</th>
+              <th>`serviceEndpoint`</th>
+              <th>DID URL</th>
+              <th>[=resource URL=]</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>`/`</td>
+              <td>`https://provider.example/storage`</td>
+              <td>`did:example:123/governance/issuers.json`</td>
+              <td>`https://provider.example/storage/governance/issuers.json`</td>
+            </tr>
+            <tr>
+              <td>`/images`</td>
+              <td>`https://cdn.example/img/`</td>
+              <td>`did:example:123/images/logo.png`</td>
+              <td>`https://cdn.example/img/logo.png`</td>
+            </tr>
+            <tr>
+              <td>`/images`</td>
+              <td>`https://cdn.example/img`</td>
+              <td>`did:example:123/images/logo.png`</td>
+              <td>`https://cdn.example/img/logo.png`</td>
+            </tr>
+            <tr>
+              <td>`/whois`</td>
+              <td>`https://example.com/whois.vp`</td>
+              <td>`did:example:123/whois`</td>
+              <td>`https://example.com/whois.vp`</td>
+            </tr>
+            <tr>
+              <td>`/docs`</td>
+              <td>`https://example.com/docs/`</td>
+              <td>`did:example:123/docs`</td>
+              <td>`https://example.com/docs/`</td>
+            </tr>
+            <tr>
+              <td>`/docs`</td>
+              <td>`https://example.com/docs/`</td>
+              <td>`did:example:123/docs/sub/`</td>
+              <td>`https://example.com/docs/sub/`</td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
       </section>
 
       <section id="pathHandler-path-matching-algorithm">
         <h1>PathHandler Path Matching Algorithm</h1>
         <p>
-When a DID Document contains a path and one or more objects with a type of
-<code>PathHandler</code> use the following algorithm to determine
-which object and handler should be used for dereferencing the DID URL.
+When a <a>DID URL</a> contains a non-empty path and its DID document or
+DID document metadata contains one or more [=PathHandler objects=], use the
+following algorithm to determine which object and handler should be used for
+dereferencing the DID URL.
         </p>
         
         <ol>
           <li>
-Of those objects with a type <code>PathHandler</code>, select the
-object whose <code>path</code> property has the longest complete
-match from the beginning of the path part of the DID URL. The entire
-value of the <code>path</code> property must be present in the path
-part of the <a>DID URL</a>.
+Ignore any [=PathHandler object=] that has no
+<a data-lt="path property"><code>path</code></a> property, or whose `path`
+value is not a string that conforms to the `path-absolute` rule of
+<a data-cite="RFC3986#section-3.3">RFC3986 Section 3.3</a>, as described in
+<a href="#pathhandler-type"></a>.
+          </li>
+          <li>
+For each remaining object, determine whether the path part of the <a>DID URL</a>
+[=path match|matches=] the object's `path` value. The <dfn data-lt="match prefix|match prefixes">match prefix</dfn> of
+a `path` value is the value with any trailing "/" removed. A DID URL path
+<dfn data-lt="path match">matches</dfn> a `path` value if it is equal to the
+[=match prefix=], or begins with the [=match prefix=] followed by "/". Matching
+is by complete path segments: a `path` of `/images` or `/images/` matches the
+DID URL paths `/images`, `/images/` and `/images/logo.png`, but not
+`/imagesx`. A `path` of "/" has an empty [=match prefix=], and so matches any
+non-empty DID URL path.
+          </li>
+          <li>
+Of the objects whose `path` value matches, select the one with the longest
+[=match prefix=].
             <br/>
-Given the DID URL <code>did:example:1234/image.png</code>
-and the following three PathHandling objects
+Given the DID URL <code>did:example:1234/images/logo.png</code>
+and the following three [=PathHandler objects=]
                 <pre class="example">
 service : [{
   "id":"#PathServiceRoot",
@@ -1824,28 +2059,30 @@ service : [{
 },{
   "id":"#PathServiceImage",
   "type":"PathHandler",
-  "path":"/image"
+  "path":"/images"
   ...
 }],
 linkedResource : [{
   "id":"#SecuredImage",
   "type":"PathHandler",
-  "path":"/image.png"
+  "path":"/images/logo.png"
   ...
 }]</pre>
 
             <p>
-In this scenario, the <code>linkedResource</code> object with id
-<code>#SecuredImage</code> would be selected, and the handling strategy
+All three `path` values match. The <code>linkedResource</code> object with id
+<code>#SecuredImage</code> has the longest [=match prefix=], so it would be
+selected, and the handling strategy
 would be defined by a specification associated with the
 <code>linkedResource</code> object.
             </p>
 
           </li>
           <li>
-If two or more objects have the same length match, raise an error
+If two or more matching objects have the longest [=match prefix=] length,
+raise an error
 [=DEREFERENCING_ERROR_MULTIPLE_MATCHING_PATH_HANDLERS=]; no object is selected.
-Return the selected object, or the error raised, to the <a>PathHandlers Step</a>.
+Return the selected object, if any, or the error raised, to the <a>PathHandlers Step</a>.
           </li>
         </ol>
 
@@ -1855,8 +2092,8 @@ Return the selected object, or the error raised, to the <a>PathHandlers Step</a>
         <h1>Return DID Document</h1>
         <p>
 When invoking this handler, return the <a>DID document</a> retrieved from
-Resolve. If this strategy was set by the <a>Default DID Document Step</a> after
-an earlier step of <a href="#determine-handling-strategy"></a> raised an error,
+Resolve. If any step of <a href="#determine-handling-strategy"></a>, including
+the <a>Default DID Document Step</a>, raised an error,
 the <a>DID-enabled application</a> MUST make those errors available, along with
 the <a>DID document</a>, to the context in which dereferencing was initiated.
 How it does so is outside the scope of this specification.
@@ -1937,8 +2174,12 @@ href="#services-step">Services Step</a>)
             </dt>
             <dd>
 The DID URL path, or a strategy-independent parameter such as
-`relativeRef`, produced a [=resource URL=] whose normalized path is
-outside the path of the selected service endpoint (see
+`relativeRef`, produced a [=resource URL=] that is not within the selected
+service endpoint: its scheme or authority differs from that of the service
+endpoint, or its normalized path is outside the path of the service endpoint,
+as checked in the <strong>Check Resource URL</strong> step. Also raised when a
+`relativeRef` value is not a valid relative reference, as checked in the
+<strong>Apply Strategy-Independent Parameters</strong> step (see
 <a href="#path-traversal"></a>).
 (<a href="#default-service-handler">Default Service Handling Algorithm</a>)
             </dd>
@@ -1949,6 +2190,15 @@ outside the path of the selected service endpoint (see
   object, but no appropriate handler is defined or registered within the
   dereferencing environment to process it.
   (<a href="#pathhandlers-step">PathHandlers Step</a>)
+            </dd>
+
+            <dt><dfn>DEREFERENCING_ERROR_PATH_NOT_HANDLED</dfn></dt>
+            <dd>
+  The DID URL contains a non-empty path, but no step of
+  <a href="#determine-handling-strategy"></a> selected a handling strategy for
+  it. For example, the DID document contains no [=PathHandler object=] whose
+  `path` value the DID URL path matches.
+  (<a href="#default-did-document-step">Default DID Document Step</a>)
             </dd>
 
             <dt><dfn>DEREFERENCING_ERROR_RESOLUTION_ERROR</dfn></dt>
@@ -1970,8 +2220,8 @@ outside the path of the selected service endpoint (see
             <dt><dfn>DEREFERENCING_ERROR_SERVICE_PATH_MISMATCH</dfn></dt>
             <dd>
   The service was selected by the <code>service</code> DID parameter, and the
-  DID URL has a path that does not begin with the service's <code>path</code>
-  value.
+  DID URL has a path that does not [=path match|match=] the service's
+  <code>path</code> value.
   (<a href="#default-service-handler">Default Service Handler</a>)
             </dd>
           </dl> 
@@ -2907,38 +3157,57 @@ Percent-encoded variants: `%2E%2E%2F`, `%2E%2E/`, `.%2E/`, `%2E./`
           <li>
 Platform-specific variants (e.g., `..\` on Windows-derived path libraries)
           </li>
+          <li>
+For `relativeRef`, a network-path reference such as `//evil.example/files/x`,
+which replaces the authority of the `serviceEndpoint` URL when resolved
+against it
+          </li>
         </ul>
 
-        <p>Implementers are encouraged to:</p>
+        <p>
+The <strong>Normalize Path</strong>, <strong>Apply Strategy-Independent
+Parameters</strong> and <strong>Check Resource URL</strong> steps of the
+<a href="#default-service-handler"></a> guard against these sequences. In
+addition, implementers are encouraged to:
+        </p>
         <ul>
           <li>
-Normalize the resulting resource path, after the <a>DID URL</a> path has been
-appended or the `relativeRef` value has been resolved, by removing dot segments
-as defined in <a data-cite="RFC3986#section-5.2.4">RFC3986 Section 5.2.4</a>.
-Then verify that the normalized path starts with the path of the
-`serviceEndpoint` URL.
+Check the [=resource URL=] as a whole, not only its path. A `relativeRef` value
+can change the scheme or authority of the [=resource URL=], as well as its
+path.
           </li>
           <li>
-Treat any <a>DID URL</a> path or `relativeRef` value that, after normalization,
-would produce a [=resource URL=] whose path does not start with the path of the
-`serviceEndpoint` URL as invalid input, and raise a
-[=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=] error (see
-<a href="#errors"></a>).
+Check containment by complete path segments. Checking only the leading
+characters is not enough: a normalized path of `/imgx/a` begins with the
+characters of the endpoint path `/img`, but is outside it.
           </li>
           <li>
-Apply normalization and validation after full percent-decoding, to guard against
-encoded traversal variants. Checking only for the literal string `../` is not a
-reliable way to detect traversal.
+Decode only as the <strong>Normalize Path</strong> step describes. Checking
+only for the literal string `../` is not a reliable way to detect traversal,
+but decoding more than once would turn `%252E` into ".", and decoding `%2F`
+would change the path segments of the [=resource URL=].
+          </li>
+          <li>
+Dereference the normalized [=resource URL=] that was checked, not the URL as it
+was before normalization, so that the URL parser used to dereference it cannot
+interpret it differently.
           </li>
           <li>
 Apply the same checks in any path handler other than the
 <a href="#default-service-handler"></a> that builds a URL from the
-<a>DID URL</a> path, and after applying any strategy-independent parameter that
-modifies the [=resource URL=], as required by the
-<strong>Apply Strategy-Independent Parameters</strong> step of the
-<a href="#default-service-handler"></a>.
+<a>DID URL</a> path, raising a
+[=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=] error (see
+<a href="#errors"></a>) for input that fails them.
           </li>
         </ul>
+        <p>
+These checks apply to the [=resource URL=] that is dereferenced, not to the
+target of a redirect returned by the server at the service endpoint. Redirects
+are under the control of that server, which the <a>DID controller</a> chose,
+and handling them is outside the scope of this specification. Implementers that
+follow redirects are encouraged to apply their usual protections, such as not
+following a redirect from `https` to `http`.
+        </p>
         <p class="note" title="Path Traversal and Resolution Cycles">
 This concern is particularly acute when the service endpoint URL is itself a DID
 URL that will be recursively dereferenced. In such cases, a traversal sequence
