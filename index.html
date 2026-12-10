@@ -1725,7 +1725,11 @@ the <a>PathHandlers Step</a>.
           <dt><dfn data-lt="path property"><code>path</code></dfn></dt>
           <dd>
 The `path` property MUST be present. Its value MUST be a string that conforms to
-the `path-absolute` rule of [[RFC3986]], and so begins with `/`. The value
+the `path-absolute` rule of
+<a data-cite="RFC3986#section-3.3">RFC3986 Section 3.3</a>. Such a string
+begins with "/" but not with "//", and contains only characters allowed in a
+URI path. For example, `/`, `/files` and `/files/` conform to the rule, while
+`//files` and `files` do not. The value
 identifies the paths of DID URLs that the object handles. How a `path` value is
 matched against the path part of a DID URL is defined in the
 <a href="#pathHandler-path-matching-algorithm">PathHandler Path Matching
@@ -1794,7 +1798,12 @@ expected to resolve to the same set of resources, so that any given
 DID URL triggering the service retrieves the same resource from any of the
 endpoints. Successfully dereferencing any one of them is therefore sufficient.
 Randomly pick one of the values as a starting point and continue with the
-remaining steps. If dereferencing with that value fails, pick another value
+remaining steps. If any of those steps other than
+<strong>Dereference Resource URL</strong> raises an error, such as
+[=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=], dereferencing ends, and no
+other value is attempted. If the <strong>Dereference Resource URL</strong> step
+fails to retrieve the resource with that value, for example because of a
+connection failure, a timeout, or an unsuccessful response, pick another value
 that has not yet been attempted and repeat the remaining steps with it.
 Implementations MUST keep track of each endpoint as it is attempted, so that
 each is exercised until either a successful result is returned or the complete
@@ -1842,18 +1851,31 @@ whether the `resourcePath` ends with "/".
           </li>
           <li>
 <strong>Normalize Path</strong> Normalize the `resourcePath` to create
-a `normalizedResourcePath` by removing dot segments, as defined in
-<a data-cite="RFC3986#section-5.2.4">RFC3986 Section 5.2.4</a>. Then check
-that the `normalizedResourcePath` is within the path part of the
-`serviceEndpoint`. Let the endpoint base be the path part of the
-`serviceEndpoint` with any trailing "/" removed. The `normalizedResourcePath` is
-within the path part of the `serviceEndpoint` if it is equal to the endpoint
-base, or begins with the endpoint base followed by "/". Comparing only the
-leading characters is not sufficient: with an endpoint path of `/img`, the
-normalized path `/imgx/a` begins with the characters `/img` but is outside it.
-If the `normalizedResourcePath` is not within the path part of the
-`serviceEndpoint`, raise an error
-[=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=].
+a `normalizedResourcePath`, as follows:
+            <ol>
+              <li>
+Decode each percent-encoded octet in the `resourcePath` that corresponds to an
+unreserved character, as described in
+<a data-cite="RFC3986#section-6.2.2.2">RFC3986 Section 6.2.2.2</a>. For example,
+`%2E` and `%2e` become ".". Decode only once, and do not decode any other
+percent-encoded octet, such as `%2F`.
+              </li>
+              <li>
+Remove dot segments, as defined in
+<a data-cite="RFC3986#section-5.2.4">RFC3986 Section 5.2.4</a>.
+              </li>
+            </ol>
+            <p>
+The purpose of these steps is to make the `normalizedResourcePath` the same as
+the path that is actually requested when the [=resource URL=] is dereferenced.
+Removing dot segments alone does not achieve this, since `%2E%2E` is
+not a dot segment under [[RFC3986]], but many URL parsers, including those that
+follow the WHATWG URL Standard [[?URL]], treat it as ".." when the URL is
+dereferenced. Without the decoding, the `resourcePath`
+`/didimages/%2E%2E/secret.json` would pass the
+<strong>Check Resource URL</strong> step, but be dereferenced as
+`/secret.json`.
+            </p>
           </li>
           <li>
 <strong>Construct Resource URL</strong> Replace the path part of the selected
@@ -1874,23 +1896,64 @@ handler applies the fragment, if any, to the retrieved resource, as described in
 strategy-independent parameters that the <a>DID-enabled application</a> supports
 and that are defined, in [[[#did-parameters]]], by a DID parameter extension, or by the
 <a>DID method</a>, to modify the [=resource URL=], apply them in the order defined
-by their specifications. Any resulting [=resource URL=] MUST again satisfy the
-check in the <strong>Normalize Path</strong> step.
+by their specifications.
+            <p>
+If the <a>DID-enabled application</a> applies the `relativeRef` DID parameter,
+it MUST first check the value of the parameter, after percent-decoding it as a
+query parameter value. If the decoded value does not conform to the
+`relative-ref` rule of
+<a data-cite="RFC3986#section-4.2">RFC3986 Section 4.2</a>, or begins with
+"//", stop processing and raise an error
+[=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=]. An absolute URI, or a
+network-path reference such as `//evil.example/files/x`, is therefore never
+applied.
+            </p>
             <p class="note" title="relativeRef as a strategy-independent parameter">
 The `relativeRef` DID parameter defined in [[[#did-parameters]]] fits the
 definition of a strategy-independent parameter. Implementers can choose not to
-support `relativeRef` at all. Implementers that choose to apply it in this step,
-particularly when the DID URL is from an unknown party, need to strictly apply
-the <strong>Normalize Path</strong> check to the resulting [=resource URL=],
-after full percent-decoding, since a `relativeRef` value can contain path
-traversal sequences that would otherwise escape the path of the `serviceEndpoint`.
-See <a href="#path-traversal"></a>.
+support `relativeRef` at all. A `relativeRef` value can contain path traversal
+sequences that would escape the path of the `serviceEndpoint`, which is why the
+<strong>Check Resource URL</strong> step applies to the [=resource URL=] that
+results from applying it. See <a href="#path-traversal"></a>.
             </p>
           </li>
           <li>
-<strong>Dereference Resource URL</strong> Dereference the resulting
-[=resource URL=] according to its scheme. For example, for an `https`
-URL, perform a GET operation on that URL.
+<strong>Check Resource URL</strong> If the [=resource URL=] was changed in the
+<strong>Apply Strategy-Independent Parameters</strong> step, normalize its path
+as described in the <strong>Normalize Path</strong> step. Then check that the
+[=resource URL=] is within the selected `serviceEndpoint`. It is within the
+`serviceEndpoint` if both of the following are true:
+            <ul>
+              <li>
+Its scheme and authority are the same as those of the `serviceEndpoint`,
+compared without regard to case in the scheme and host.
+              </li>
+              <li>
+Its path is within the path part of the `serviceEndpoint`. Let the endpoint
+base be the path part of the `serviceEndpoint`, normalized as described in the
+<strong>Normalize Path</strong> step, with any trailing "/" removed. The path
+is within the path part of the `serviceEndpoint` if it is equal to the endpoint
+base, or begins with the endpoint base followed by "/". Comparing only the
+leading characters is not sufficient: with an endpoint path of `/img`, the
+normalized path `/imgx/a` begins with the characters `/img` but is outside it.
+              </li>
+            </ul>
+            <p>
+If the [=resource URL=] is not within the `serviceEndpoint`, stop processing
+and raise an error [=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=]. A
+[=resource URL=] built only from the <a>DID URL</a> path always has the scheme
+and authority of the `serviceEndpoint`, since the
+<strong>Construct Resource URL</strong> step changes only the path. A
+strategy-independent parameter can change any part of the [=resource URL=], so
+the whole URL is checked.
+            </p>
+          </li>
+          <li>
+<strong>Dereference Resource URL</strong> Dereference the [=resource URL=]
+according to its scheme. For example, for an `https` URL, perform a GET
+operation on that URL. The URL dereferenced MUST be the normalized
+[=resource URL=] that was checked in the <strong>Check Resource URL</strong>
+step.
           </li>
         </ol>
         <div class="note" title="Choosing path and serviceEndpoint values">
@@ -1966,7 +2029,9 @@ dereferencing the DID URL.
           <li>
 Ignore any [=PathHandler object=] that has no
 <a data-lt="path property"><code>path</code></a> property, or whose `path`
-value is not a string beginning with "/".
+value is not a string that conforms to the `path-absolute` rule of
+<a data-cite="RFC3986#section-3.3">RFC3986 Section 3.3</a>, as described in
+<a href="#pathhandler-type"></a>.
           </li>
           <li>
 For each remaining object, determine whether the path part of the <a>DID URL</a>
@@ -2109,9 +2174,12 @@ href="#services-step">Services Step</a>)
             </dt>
             <dd>
 The DID URL path, or a strategy-independent parameter such as
-`relativeRef`, produced a [=resource URL=] whose normalized path is
-outside the path of the selected service endpoint, as checked in the
-<strong>Normalize Path</strong> step (see
+`relativeRef`, produced a [=resource URL=] that is not within the selected
+service endpoint: its scheme or authority differs from that of the service
+endpoint, or its normalized path is outside the path of the service endpoint,
+as checked in the <strong>Check Resource URL</strong> step. Also raised when a
+`relativeRef` value is not a valid relative reference, as checked in the
+<strong>Apply Strategy-Independent Parameters</strong> step (see
 <a href="#path-traversal"></a>).
 (<a href="#default-service-handler">Default Service Handling Algorithm</a>)
             </dd>
@@ -3089,42 +3157,57 @@ Percent-encoded variants: `%2E%2E%2F`, `%2E%2E/`, `.%2E/`, `%2E./`
           <li>
 Platform-specific variants (e.g., `..\` on Windows-derived path libraries)
           </li>
+          <li>
+For `relativeRef`, a network-path reference such as `//evil.example/files/x`,
+which replaces the authority of the `serviceEndpoint` URL when resolved
+against it
+          </li>
         </ul>
 
-        <p>Implementers are encouraged to:</p>
+        <p>
+The <strong>Normalize Path</strong>, <strong>Apply Strategy-Independent
+Parameters</strong> and <strong>Check Resource URL</strong> steps of the
+<a href="#default-service-handler"></a> guard against these sequences. In
+addition, implementers are encouraged to:
+        </p>
         <ul>
           <li>
-Normalize the resulting resource path, after the <a>DID URL</a> path has been
-appended or the `relativeRef` value has been resolved, by removing dot segments
-as defined in <a data-cite="RFC3986#section-5.2.4">RFC3986 Section 5.2.4</a>.
-Then verify that the normalized path is within the path of the
-`serviceEndpoint` URL, by complete path segments, as defined in the
-<strong>Normalize Path</strong> step of the
-<a href="#default-service-handler"></a>. Checking only the leading characters
-is not enough: a normalized path of `/imgx/a` begins with the characters of the
-endpoint path `/img`, but is outside it.
+Check the [=resource URL=] as a whole, not only its path. A `relativeRef` value
+can change the scheme or authority of the [=resource URL=], as well as its
+path.
           </li>
           <li>
-Treat any <a>DID URL</a> path or `relativeRef` value that, after normalization,
-would produce a [=resource URL=] whose path is outside the path of the
-`serviceEndpoint` URL as invalid input, and raise a
-[=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=] error (see
-<a href="#errors"></a>).
+Check containment by complete path segments. Checking only the leading
+characters is not enough: a normalized path of `/imgx/a` begins with the
+characters of the endpoint path `/img`, but is outside it.
           </li>
           <li>
-Apply normalization and validation after full percent-decoding, to guard against
-encoded traversal variants. Checking only for the literal string `../` is not a
-reliable way to detect traversal.
+Decode only as the <strong>Normalize Path</strong> step describes. Checking
+only for the literal string `../` is not a reliable way to detect traversal,
+but decoding more than once would turn `%252E` into ".", and decoding `%2F`
+would change the path segments of the [=resource URL=].
+          </li>
+          <li>
+Dereference the normalized [=resource URL=] that was checked, not the URL as it
+was before normalization, so that the URL parser used to dereference it cannot
+interpret it differently.
           </li>
           <li>
 Apply the same checks in any path handler other than the
 <a href="#default-service-handler"></a> that builds a URL from the
-<a>DID URL</a> path, and after applying any strategy-independent parameter that
-modifies the [=resource URL=], as required by the
-<strong>Apply Strategy-Independent Parameters</strong> step of the
-<a href="#default-service-handler"></a>.
+<a>DID URL</a> path, raising a
+[=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=] error (see
+<a href="#errors"></a>) for input that fails them.
           </li>
         </ul>
+        <p>
+These checks apply to the [=resource URL=] that is dereferenced, not to the
+target of a redirect returned by the server at the service endpoint. Redirects
+are under the control of that server, which the <a>DID controller</a> chose,
+and handling them is outside the scope of this specification. Implementers that
+follow redirects are encouraged to apply their usual protections, such as not
+following a redirect from `https` to `http`.
+        </p>
         <p class="note" title="Path Traversal and Resolution Cycles">
 This concern is particularly acute when the service endpoint URL is itself a DID
 URL that will be recursively dereferenced. In such cases, a traversal sequence
