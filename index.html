@@ -523,7 +523,7 @@ function the same way across all <a>DID methods</a>. Support for all
               Identifies a certain version timestamp of a
               <a>DID document</a> to be resolved. That is, the most
               recent version of the <a>DID document</a> that was
-              valid for a <a>DID</a> before the specified
+              valid for a <a>DID</a> at or before the specified
               `versionTime`. If present, the associated value MUST be
               represented in the datetime format as defined in
               <a href="#datetime"></a>.
@@ -1048,8 +1048,7 @@ that version is from before the deactivation.
 <li>
 When the <a href="#did-parameters"><code>versionTime</code></a> DID parameter
 is provided, the <a>DID</a> is considered deactivated if the Deactivate
-operation happened before <code>versionTime</code>, where "before" has the same
-meaning as in the definition of <code>versionTime</code>.
+operation happened at or before <code>versionTime</code>.
 </li>
 <li>
 When neither is provided, the state of the <a>DID</a> at the time of resolution decides.
@@ -3162,6 +3161,10 @@ the section related to the <a data-cite="DID#acknowledgements">history of DIDs</
       href="https://www.w3.org/TR/2026/CR-did-resolution-1.0-20260806/">Candidate
       Recommendation Snapshot</a> include:</p>
       <ul>
+        <li><strong>Version Selected by <code>versionTime</code></strong>:
+          <code>versionTime</code> now selects the most recent version at or
+          before the given time, so a version from exactly that time is
+          selected.</li>
         <li><strong>Deactivation and Earlier Versions</strong>: With
           <code>versionId</code> or <code>versionTime</code>, whether a DID is
           considered deactivated is now determined at the version or time they
