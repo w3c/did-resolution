@@ -523,7 +523,7 @@ function the same way across all <a>DID methods</a>. Support for all
               Identifies a certain version timestamp of a
               <a>DID document</a> to be resolved. That is, the most
               recent version of the <a>DID document</a> that was
-              valid for a <a>DID</a> before the specified
+              valid for a <a>DID</a> at or before the specified
               `versionTime`. If present, the associated value MUST be
               represented in the datetime format as defined in
               <a href="#datetime"></a>.
@@ -1028,11 +1028,37 @@ two timestamps is less than one second.
 
           <dt><dfn class="lint-ignore">deactivated</dfn></dt>
           <dd>
-If a DID has been <a data-cite="did-core#method-operations">deactivated</a>,
+<p>
+If the <a>DID</a> being resolved is considered
+<a data-cite="did-core#method-operations">deactivated</a>,
 <a>DID document</a> metadata MUST include this property
-with the boolean value <code>true</code>. If a DID has not been deactivated,
+with the boolean value <code>true</code>. Otherwise,
 this property is OPTIONAL, but if included, MUST have the boolean value
-<code>false</code>.
+<code>false</code>. Whether the <a>DID</a> is considered deactivated depends on
+the DID parameters:
+</p>
+<ul>
+<li>
+When the <a href="#did-parameters"><code>versionId</code></a> DID parameter
+is provided, the <a>DID</a> is considered deactivated if the version that
+<code>versionId</code> identifies was produced by the
+<a data-cite="did-core#method-operations">Deactivate</a> operation, and not if
+that version is from before the deactivation.
+</li>
+<li>
+When the <a href="#did-parameters"><code>versionTime</code></a> DID parameter
+is provided, the <a>DID</a> is considered deactivated if the Deactivate
+operation happened at or before <code>versionTime</code>.
+</li>
+<li>
+When neither is provided, the state of the <a>DID</a> at the time of resolution decides.
+</li>
+</ul>
+<p>
+A <a>DID method</a> whose Deactivate operation removes the earlier versions of
+the <a>DID document</a> MAY consider the <a>DID</a> deactivated when one of
+those versions is resolved.
+</p>
           </dd>
 
           <dt><dfn class="lint-ignore">nextUpdate</dfn></dt>
@@ -1279,8 +1305,9 @@ type set to <code><a href="#NOT_FOUND">https://www.w3.org/ns/did#NOT_FOUND</a></
                 </ol>
               </li>
               <li>
-If the <var>input <a>DID</a></var> has been
-deactivated, return the following result:
+If the <var>input <a>DID</a></var> is considered
+deactivated (see the <code><a>deactivated</a></code> metadata property),
+return the following result:
 								<ol class="algorithm">
 									<li><b>didResolutionMetadata</b>: <code>«[ ... ]»</code></li>
 									<li><b>didDocument</b>: <code>null</code></li>
@@ -3134,6 +3161,17 @@ the section related to the <a data-cite="DID#acknowledgements">history of DIDs</
       href="https://www.w3.org/TR/2026/CR-did-resolution-1.0-20260806/">Candidate
       Recommendation Snapshot</a> include:</p>
       <ul>
+        <li><strong>Version Selected by <code>versionTime</code></strong>:
+          <code>versionTime</code> now selects the most recent version at or
+          before the given time, so a version from exactly that time is
+          selected.</li>
+        <li><strong>Deactivation and Earlier Versions</strong>: With
+          <code>versionId</code> or <code>versionTime</code>, whether a DID is
+          considered deactivated is now determined at the version or time they
+          select.
+          Resolving a version from before the deactivation returns that
+          version's DID document without <code>deactivated</code> set to
+          <code>true</code>.</li>
         <li><strong>HTTP Status Codes for Other Error Types</strong>: The
           HTTP(S) Binding no longer requires a <code>500</code> status code
           for an error type that its status code table does not list; that
