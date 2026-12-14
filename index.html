@@ -1465,7 +1465,7 @@ document</a> for the <var>input <a>DID URL</a></var>.
             <li>
 <strong>Interpret</strong> the response to resolve to consider any errors or
 warnings. If appropriate, return without further processing and raise a
-[=DEREFERENCING_ERROR_RESOLUTION_ERROR=] that includes the error returned from
+[=RESOLUTION_FAILED=] that includes the error returned from
 the Resolve Operation. Otherwise, continue processing if the response provided
 enough information to do so.
             </li>
@@ -1512,7 +1512,7 @@ determined. End processing as soon as a strategy is set.
               <p>
 If the <a>DID URL</a> does not contain a `service` DID parameter, continue with
 the <a>PathHandlers Step</a>. If it contains more than one `service` parameter,
-raise an error [=DEREFERENCING_ERROR_MULTIPLE_SERVICE_PARAMETERS=] and continue
+raise an error [=MULTIPLE_SERVICE_PARAMETERS=] and continue
 to the <a>Default DID Document Step</a>. Otherwise, use the <a
 href="#service-selection-algorithm">Service Selection Algorithm</a> to select a
 service. If that algorithm raises an error, continue to the <a>Default DID
@@ -1530,7 +1530,7 @@ href="#pathHandler-path-matching-algorithm">PathHandler Path Matching
 Algorithm</a> to select a path handler object. If no path handler objects are
 selected, continue to the <a>Document Properties step</a>. If there are multiple
 handler objects selected, raise an error
-[=DEREFERENCING_ERROR_MULTIPLE_MATCHING_PATH_HANDLERS=] and continue to the
+[=MULTIPLE_MATCHING_PATH_HANDLERS=] and continue to the
 <a>Default DID Document Step</a>. If a secondary type of the selected object
 (a type other than `PathHandler`) defines a handling strategy, set the strategy
 to that strategy. Otherwise, if the <a>DID document</a> property that contains
@@ -1538,7 +1538,7 @@ the selected object defines a handling strategy for it, set the strategy to that
 strategy. For an object in the `service` property, that is the
 <a href="#default-service-handler">Default Service Handler</a> strategy.
 Otherwise, raise an error
-[=DEREFERENCING_ERROR_PATH_HANDLER_HANDLER_NOT_DEFINED=] and continue to the
+[=PATH_HANDLER_NOT_DEFINED=] and continue to the
 <a>Default DID Document Step</a>.
               </p>
             </li>
@@ -1550,7 +1550,7 @@ handler strategy, check whether any of those properties
 apply to the <a>DID URL</a>. If not, continue with the
 <a>Method-Specific Step</a>. If the DID document
 contains multiple properties that apply to the <a>DID URL</a>,
-raise an error [=DEREFERENCING_ERROR_MULTIPLE_DOCUMENT_PROPERTIES=] and continue to the <a>Default DID Document
+raise an error [=MULTIPLE_DOCUMENT_PROPERTIES=] and continue to the <a>Default DID Document
 Step</a>. If the DID document contains a single
 property with a known handler strategy that applies to the
 <a>DID URL</a>, set the strategy to the strategy defined
@@ -1570,7 +1570,7 @@ strategy, continue with the <a>Query Parameters Step</a>.
             <li><dfn id="query-parameters-step">Query Parameters Step</dfn>
               <p>
 If there are query parameters that require a specific handling strategy, check
-to see if there are more than one. If there are, then raise an error [=DEREFERENCING_ERROR_MULTIPLE_QUERY_PARAMETERS=] and
+to see if there are more than one. If there are, then raise an error [=MULTIPLE_QUERY_PARAMETERS=] and
 continue to the <a>Default DID Document Step</a>. If there is only one such
 query parameter, set the strategy to that defined by the query parameter
 specification. Otherwise, continue with the <a>Metadata Step</a>. 
@@ -1591,7 +1591,7 @@ properties known to define a handler strategy, check to see if any of those
 properties apply to the <a>DID URL</a>. If there is only one such property, set
 the strategy to the strategy defined by that property. If there are multiple
 applicable properties, raise an error
-[=DEREFERENCING_ERROR_MULTIPLE_METADATA_PROPERTIES=] and continue to the
+[=MULTIPLE_METADATA_PROPERTIES=] and continue to the
 <a>Default DID Document Step</a>. Otherwise, continue to
 <a>Default DID Document Step</a>.
               </p>
@@ -1610,7 +1610,7 @@ href="#return-did-document-dereferencing-algorithm">Return DID Document</a>.
 <strong>Execute</strong> the determined handler strategy using a handler
 that implements that strategy. If the <a>DID-enabled application</a> does not
 have a handler that implements the determined strategy, stop processing
-and raise an error [=DEREFERENCING_ERROR_HANDLER_NOT_FOUND=].
+and raise an error [=HANDLER_NOT_FOUND=].
             <p>
 The handler is provided with the <var>input DID URL</var> (including its path,
 query, and fragment components), the <a>DID resolution result</a>, and, where
@@ -1641,7 +1641,7 @@ which dereferencing was initiated. This might involve:
             <li>applying a fragment identifier to a returned resource and
             scrolling it into view within a display,</li>
             <li>making the result available to the calling process, or</li>
-            <li>producing an error [=DEREFERENCING_ERROR_FAILED=] if dereferencing cannot be completed.</li>
+            <li>producing an error [=DEREFERENCING_FAILED=] if dereferencing cannot be completed.</li>
           </ol>
           <p>
 A <a>DID-enabled application</a> MAY apply to the handler result any
@@ -1672,11 +1672,11 @@ an absolute <a>DID URL</a> or a relative reference containing only a fragment
           </li>
           <li>
 If no service matches, raise an error
-[=DEREFERENCING_ERROR_SERVICE_NOT_FOUND=]; no service is selected.
+[=SERVICE_NOT_FOUND=]; no service is selected.
           </li>
           <li>
 If more than one service matches, raise an error
-[=DEREFERENCING_ERROR_MULTIPLE_MATCHING_SERVICES=]; no service is selected.
+[=MULTIPLE_MATCHING_SERVICES=]; no service is selected.
           </li>
           <li>
 If a single service matches, that service is selected.
@@ -1722,7 +1722,7 @@ of the endpoints), successfully dereferencing any one of them is sufficient.
 Implementations MUST keep track of each endpoint as it is attempted, so that
 each is exercised until either a successful result is returned or the complete
 set of endpoints has been attempted. In other words raise a failure error
-[=DEREFERENCING_ERROR_NO_SERVICE_ENDPOINTS_SUCCEED=] only after all of the
+[=NO_SERVICE_ENDPOINTS_SUCCEED=] only after all of the
 endpoints fail.
 <pre><code>serviceEndpoint = "https://example.com/didimages/"</code></pre>
           </li>
@@ -1739,7 +1739,7 @@ service's `path` value. If the service has no `path` property, treat its value
 as "/". If the DID URL has an empty path, the `pathExtension` is empty. If the
 DID URL has a non-empty path that does not begin with the service's `path`
 value, stop processing and raise an error
-[=DEREFERENCING_ERROR_SERVICE_PATH_MISMATCH=]. The `pathExtension` in the above example is
+[=SERVICE_PATH_MISMATCH=]. The `pathExtension` in the above example is
 "image.png", after stripping the service's `path` value of "/" from the path
 part of the DID URL `/image.png`.
 
@@ -1755,7 +1755,7 @@ a `normalizedResourcePath` by removing dot segments, as defined in
 <a data-cite="RFC3986#section-5.2.4">RFC3986 Section 5.2.4</a>. Then test
 whether the leftmost characters of the `normalizedResourcePath` match the path
 part of the `serviceEndpoint`. If they do not match, raise an error
-[=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=].
+[=PATH_NORMALIZATION_FAILED=].
           </li>
           <li>
 <strong>Construct Resource URL</strong> Replace the path part of the selected
@@ -1844,7 +1844,7 @@ would be defined by a specification associated with the
           </li>
           <li>
 If two or more objects have the same length match, raise an error
-[=DEREFERENCING_ERROR_MULTIPLE_MATCHING_PATH_HANDLERS=]; no object is selected.
+[=MULTIPLE_MATCHING_PATH_HANDLERS=]; no object is selected.
 Return the selected object, or the error raised, to the <a>PathHandlers Step</a>.
           </li>
         </ol>
@@ -1862,133 +1862,16 @@ the <a>DID document</a>, to the context in which dereferencing was initiated.
 How it does so is outside the scope of this specification.
         </p>
       </section>
-      <section>
-        <h1>Dereferencing Errors</h1>
+      <section id="dereferencing-error-handling">
+        <h1>Error Handling</h1>
         <p>
-Dereferencing may produce several distinct errors, described below.
-<a>DID-enabled applications</a> SHOULD use these errors when appropriate.
+Errors that dereferencing can raise are defined in
+<a href="#dereferencing-errors"></a>.
 An error raised in <a href="#determine-handling-strategy"></a> does not end
 dereferencing: processing continues with the <a>Default DID Document Step</a>,
 and the error is reported with the returned <a>DID document</a> (see
 <a href="#return-did-document-dereferencing-algorithm"></a>). Any other error
 ends dereferencing.
-          <dl>
-            <dt><dfn>DEREFERENCING_ERROR_FAILED</dfn></dt>
-            <dd>
-A generic or unclassified internal error occurred, causing the overall
-dereferencing process to fail. (<a
-href="#use-the-handler-result">Use the Handler Result</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_FAILED</code></div>
-            </dd>
-
-            <dt><dfn>DEREFERENCING_ERROR_HANDLER_NOT_FOUND</dfn></dt>
-            <dd>
-No handler is available for the indicated handling strategy. (<a
-href="#invoke-the-handler">Invoke the Handler</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_HANDLER_NOT_FOUND</code></div>
-            </dd>
-
-            <dt><dfn>DEREFERENCING_ERROR_MULTIPLE_DOCUMENT_PROPERTIES</dfn></dt>
-            <dd>
-The dereferencing process encountered multiple conflicting document properties
-when attempting to dereference the DID URL. (<a
-href="#document-properties-step">Document Properties Step</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_MULTIPLE_DOCUMENT_PROPERTIES</code></div>
-            </dd>
-
-            <dt><dfn>DEREFERENCING_ERROR_MULTIPLE_MATCHING_PATH_HANDLERS</dfn></dt>
-            <dd>
- The dereferencing process found multiple distinct path handlers that match the
- requested path. (<a href="#pathhandlers-step">PathHandlers
- Step</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_MULTIPLE_MATCHING_PATH_HANDLERS</code></div>
-            </dd>
-
-            <dt><dfn>DEREFERENCING_ERROR_MULTIPLE_METADATA_PROPERTIES</dfn></dt>
-            <dd>
-Resolution Metadata contains multiple conflicting properties, preventing a
-definitive selection for dereferencing. (<a
-href="#metadata-step">Metadata Step</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_MULTIPLE_METADATA_PROPERTIES</code></div>
-            </dd>
-
-            <dt><dfn>DEREFERENCING_ERROR_MULTIPLE_QUERY_PARAMETERS</dfn></dt>
-            <dd>
-The DID URL contains multiple, incompatible query parameters. (<a
-href="#query-parameters-step">Query Parameters Step</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_MULTIPLE_QUERY_PARAMETERS</code></div>
-            </dd>
-            <dt><dfn>DEREFERENCING_ERROR_MULTIPLE_SERVICE_PARAMETERS</dfn></dt>
-            <dd>
-The DID URL contains multiple service parameters. (<a
-href="#services-step">Services Step</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_MULTIPLE_SERVICE_PARAMETERS</code></div>
-            </dd>
-
-            <dt><dfn>DEREFERENCING_ERROR_MULTIPLE_MATCHING_SERVICES</dfn></dt>
-            <dd>
-  The dereferencing process identified multiple matching service
-  endpoints based on the URL parameters, preventing an unambiguous
-  selection.
-  (<a href="#services-step">Services Step</a>, <a href="#service-selection-algorithm">Service Selection Algorithm</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_MULTIPLE_MATCHING_SERVICES</code></div>
-            </dd>
-
-            <dt><dfn>DEREFERENCING_ERROR_NO_SERVICE_ENDPOINTS_SUCCEED</dfn></dt>
-            <dd>
-  Valid service endpoints were identified and network interactions
-  were attempted, but none of the requests returned a successful
-  response.
-  (<a href="#default-service-handler">Default Service Handler</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_NO_SERVICE_ENDPOINTS_SUCCEED</code></div>
-            </dd>
-            <dt><dfn>DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR</dfn>
-            </dt>
-            <dd>
-The DID URL path, or a strategy-independent parameter such as
-`relativeRef`, produced a [=resource URL=] whose normalized path is
-outside the path of the selected service endpoint (see
-<a href="#path-traversal"></a>).
-(<a href="#default-service-handler">Default Service Handling Algorithm</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR</code></div>
-            </dd>
-
-            <dt><dfn>DEREFERENCING_ERROR_PATH_HANDLER_HANDLER_NOT_DEFINED</dfn></dt>
-            <dd>
-  The DID URL contains a path and the DID Document contains a matching PathHandler
-  object, but no appropriate handler is defined or registered within the
-  dereferencing environment to process it.
-  (<a href="#pathhandlers-step">PathHandlers Step</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_PATH_HANDLER_HANDLER_NOT_DEFINED</code></div>
-            </dd>
-
-            <dt><dfn>DEREFERENCING_ERROR_RESOLUTION_ERROR</dfn></dt>
-            <dd>
-  The dereferencing process failed because the underlying identifier
-  resolution process encountered an error before dereferencing could
-  be completed.
-  (<a href="#resolve-the-did">Resolve the DID</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_RESOLUTION_ERROR</code></div>
-            </dd>
-
-            <dt><dfn>DEREFERENCING_ERROR_SERVICE_NOT_FOUND</dfn></dt>
-            <dd>
-  The specific service referenced during the dereferencing process
-  (e.g., via a <code>service</code> query parameter) was not found
-  in the resolved document.
-  (<a href="#services-step">Services Step</a>, <a href="#service-selection-algorithm">Service Selection Algorithm</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_SERVICE_NOT_FOUND</code></div>
-            </dd>
-
-            <dt><dfn>DEREFERENCING_ERROR_SERVICE_PATH_MISMATCH</dfn></dt>
-            <dd>
-  The service was selected by the <code>service</code> DID parameter, and the
-  DID URL has a path that does not begin with the service's <code>path</code>
-  value.
-  (<a href="#default-service-handler">Default Service Handler</a>)
-<div><code>https://www.w3.org/ns/did#DEREFERENCING_ERROR_SERVICE_PATH_MISMATCH</code></div>
-            </dd>
-          </dl> 
         </p>
       </section>
     </section>
@@ -2303,6 +2186,133 @@ description of the feature that is not supported by the resolver.
 </div>
         </dd>
       </dl>
+
+      <section id="dereferencing-errors">
+        <h2>Dereferencing Errors</h2>
+        <p>
+<a href="#dereferencing"></a> may produce the following errors.
+<a>DID-enabled applications</a> SHOULD use these errors when appropriate.
+        </p>
+
+        <dl>
+          <dt><dfn id="DEREFERENCING_FAILED">DEREFERENCING_FAILED</dfn></dt>
+          <dd>
+A generic or unclassified internal error occurred, causing the overall
+dereferencing process to fail.
+See <a href="#use-the-handler-result">Use the Handler Result</a>.
+<div><code>https://www.w3.org/ns/did#DEREFERENCING_FAILED</code></div>
+          </dd>
+
+          <dt><dfn id="HANDLER_NOT_FOUND">HANDLER_NOT_FOUND</dfn></dt>
+          <dd>
+No handler is available for the indicated handling strategy.
+See <a href="#invoke-the-handler">Invoke the Handler</a>.
+<div><code>https://www.w3.org/ns/did#HANDLER_NOT_FOUND</code></div>
+          </dd>
+
+          <dt><dfn id="MULTIPLE_DOCUMENT_PROPERTIES">MULTIPLE_DOCUMENT_PROPERTIES</dfn></dt>
+          <dd>
+The dereferencing process encountered multiple conflicting document properties
+when attempting to dereference the DID URL.
+See <a href="#document-properties-step">Document Properties Step</a>.
+<div><code>https://www.w3.org/ns/did#MULTIPLE_DOCUMENT_PROPERTIES</code></div>
+          </dd>
+
+          <dt><dfn id="MULTIPLE_MATCHING_PATH_HANDLERS">MULTIPLE_MATCHING_PATH_HANDLERS</dfn></dt>
+          <dd>
+The dereferencing process found multiple distinct path handlers that match the
+requested path.
+See <a href="#pathhandlers-step">PathHandlers Step</a>.
+<div><code>https://www.w3.org/ns/did#MULTIPLE_MATCHING_PATH_HANDLERS</code></div>
+          </dd>
+
+          <dt><dfn id="MULTIPLE_METADATA_PROPERTIES">MULTIPLE_METADATA_PROPERTIES</dfn></dt>
+          <dd>
+Resolution Metadata contains multiple conflicting properties, preventing a
+definitive selection for dereferencing.
+See <a href="#metadata-step">Metadata Step</a>.
+<div><code>https://www.w3.org/ns/did#MULTIPLE_METADATA_PROPERTIES</code></div>
+          </dd>
+
+          <dt><dfn id="MULTIPLE_QUERY_PARAMETERS">MULTIPLE_QUERY_PARAMETERS</dfn></dt>
+          <dd>
+The DID URL contains multiple, incompatible query parameters.
+See <a href="#query-parameters-step">Query Parameters Step</a>.
+<div><code>https://www.w3.org/ns/did#MULTIPLE_QUERY_PARAMETERS</code></div>
+          </dd>
+
+          <dt><dfn id="MULTIPLE_SERVICE_PARAMETERS">MULTIPLE_SERVICE_PARAMETERS</dfn></dt>
+          <dd>
+The DID URL contains multiple service parameters.
+See <a href="#services-step">Services Step</a>.
+<div><code>https://www.w3.org/ns/did#MULTIPLE_SERVICE_PARAMETERS</code></div>
+          </dd>
+
+          <dt><dfn id="MULTIPLE_MATCHING_SERVICES">MULTIPLE_MATCHING_SERVICES</dfn></dt>
+          <dd>
+The dereferencing process identified multiple matching service
+endpoints based on the URL parameters, preventing an unambiguous
+selection.
+See <a href="#services-step">Services Step</a> and <a href="#service-selection-algorithm">Service Selection Algorithm</a>.
+<div><code>https://www.w3.org/ns/did#MULTIPLE_MATCHING_SERVICES</code></div>
+          </dd>
+
+          <dt><dfn id="NO_SERVICE_ENDPOINTS_SUCCEED">NO_SERVICE_ENDPOINTS_SUCCEED</dfn></dt>
+          <dd>
+Valid service endpoints were identified and network interactions
+were attempted, but none of the requests returned a successful
+response.
+See <a href="#default-service-handler">Default Service Handler</a>.
+<div><code>https://www.w3.org/ns/did#NO_SERVICE_ENDPOINTS_SUCCEED</code></div>
+          </dd>
+
+          <dt><dfn id="PATH_NORMALIZATION_FAILED">PATH_NORMALIZATION_FAILED</dfn></dt>
+          <dd>
+The DID URL path, or a strategy-independent parameter such as
+`relativeRef`, produced a [=resource URL=] whose normalized path is
+outside the path of the selected service endpoint (see
+<a href="#path-traversal"></a>).
+See <a href="#default-service-handler">Default Service Handling Algorithm</a>.
+<div><code>https://www.w3.org/ns/did#PATH_NORMALIZATION_FAILED</code></div>
+          </dd>
+
+          <dt><dfn id="PATH_HANDLER_NOT_DEFINED">PATH_HANDLER_NOT_DEFINED</dfn></dt>
+          <dd>
+The DID URL contains a path and the DID Document contains a matching PathHandler
+object, but no appropriate handler is defined or registered within the
+dereferencing environment to process it.
+See <a href="#pathhandlers-step">PathHandlers Step</a>.
+<div><code>https://www.w3.org/ns/did#PATH_HANDLER_NOT_DEFINED</code></div>
+          </dd>
+
+          <dt><dfn id="RESOLUTION_FAILED">RESOLUTION_FAILED</dfn></dt>
+          <dd>
+The dereferencing process failed because the underlying identifier
+resolution process encountered an error before dereferencing could
+be completed.
+See <a href="#resolve-the-did">Resolve the DID</a>.
+<div><code>https://www.w3.org/ns/did#RESOLUTION_FAILED</code></div>
+          </dd>
+
+          <dt><dfn id="SERVICE_NOT_FOUND">SERVICE_NOT_FOUND</dfn></dt>
+          <dd>
+The specific service referenced during the dereferencing process
+(e.g., via a <code>service</code> query parameter) was not found
+in the resolved document.
+See <a href="#services-step">Services Step</a> and <a href="#service-selection-algorithm">Service Selection Algorithm</a>.
+<div><code>https://www.w3.org/ns/did#SERVICE_NOT_FOUND</code></div>
+          </dd>
+
+          <dt><dfn id="SERVICE_PATH_MISMATCH">SERVICE_PATH_MISMATCH</dfn></dt>
+          <dd>
+The service was selected by the <code>service</code> DID parameter, and the
+DID URL has a path that does not begin with the service's <code>path</code>
+value.
+See <a href="#default-service-handler">Default Service Handler</a>.
+<div><code>https://www.w3.org/ns/did#SERVICE_PATH_MISMATCH</code></div>
+          </dd>
+        </dl>
+      </section>
     </section>
 
     <section id="bindings">
@@ -2936,7 +2946,7 @@ Then verify that the normalized path starts with the path of the
 Treat any <a>DID URL</a> path or `relativeRef` value that, after normalization,
 would produce a [=resource URL=] whose path does not start with the path of the
 `serviceEndpoint` URL as invalid input, and raise a
-[=DEREFERENCING_ERROR_PATH_NORMALIZATION_ERROR=] error (see
+[=PATH_NORMALIZATION_FAILED=] error (see
 <a href="#errors"></a>).
           </li>
           <li>
@@ -3180,6 +3190,10 @@ the section related to the <a data-cite="DID#acknowledgements">history of DIDs</
           defines an error type now has to define its URL. The rule for
           prepending <code>https://www.w3.org/ns/did#</code>, which no longer
           applies to any error type, is removed.</li>
+        <li><strong>Dereferencing Errors</strong>: The errors raised by DID
+          URL dereferencing are moved into the Errors section, each with a
+          <code>https://www.w3.org/ns/did#</code> URL, and their names no
+          longer begin with <code>DEREFERENCING_ERROR_</code>.</li>
         <li><strong>DID URL Dereferencing Result</strong>: The DID URL
           dereferencing result data structure and its
           <code>application/did-url-dereferencing</code> media type are
