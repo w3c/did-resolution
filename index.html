@@ -2197,8 +2197,7 @@ description of the feature that is not supported by the resolver.
         <dl>
           <dt><dfn id="DEREFERENCING_FAILED">DEREFERENCING_FAILED</dfn></dt>
           <dd>
-A generic or unclassified internal error occurred, causing the overall
-dereferencing process to fail.
+Dereferencing could not be completed.
 See <a href="#use-the-handler-result">Use the Handler Result</a>.
 <div><code>https://www.w3.org/ns/did#DEREFERENCING_FAILED</code></div>
           </dd>
@@ -2947,7 +2946,7 @@ Treat any <a>DID URL</a> path or `relativeRef` value that, after normalization,
 would produce a [=resource URL=] whose path does not start with the path of the
 `serviceEndpoint` URL as invalid input, and raise a
 [=PATH_NORMALIZATION_FAILED=] error (see
-<a href="#errors"></a>).
+<a href="#dereferencing-errors"></a>).
           </li>
           <li>
 Apply normalization and validation after full percent-decoding, to guard against
